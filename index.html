@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mi App - Supabase</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen bg-slate-50 font-sans">
+
+<!-- APP LAYOUT -->
+<div id="app" class="min-h-screen flex">
+
+  <!-- SIDEBAR -->
+  <aside class="w-72 bg-white border-r hidden md:block">
+    <div class="p-6">
+      <h2 class="text-xl font-bold text-slate-800 mb-2">Mi App</h2>
+      <p class="text-sm text-slate-500 mb-6">Construida con Supabase</p>
+
+      <nav class="space-y-2">
+        <button id="nav-home" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100">Inicio</button>
+        <button id="nav-new"  class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100">Crear Post</button>
+        <button id="nav-profile" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100">Mi perfil</button>
+      </nav>
+    </div>
+
+    <div class="mt-auto p-6">
+      <div id="sidebar-auth" class="flex items-center gap-3">
+        <img id="sidebar-avatar" src="" alt="" class="w-10 h-10 rounded-full bg-slate-100" />
+        <div>
+          <div id="sidebar-name" class="text-sm font-semibold text-slate-800">Invitado</div>
+          <div id="sidebar-email" class="text-xs text-slate-500">-</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 p-6">
+
+    <!-- Top bar (mobile) -->
+    <div class="md:hidden mb-4 flex items-center justify-between">
+      <h1 class="text-lg font-bold">Mi App</h1>
+      <div id="mobile-auth" class="flex items-center gap-2">
+        <img id="mobile-avatar" src="" class="w-8 h-8 rounded-full bg-slate-100" />
+      </div>
+    </div>
+
+    <!-- Login screen (when not authenticated) -->
+    <div id="login-screen" class="max-w-xl mx-auto">
+      <div class="bg-white p-8 rounded-2xl shadow">
+        <h2 class="text-2xl font-bold mb-2">Bienvenido 👋</h2>
+        <p class="text-slate-600 mb-6">Inicia sesión con Google para ver el contenido.</p>
+        <div class="flex gap-3">
+          <button id="googleLogin" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg font-semibold">Iniciar sesión con Google</button>
+        </div>
+
+        <div class="mt-4 text-xs text-slate-500">
+          <strong>Nota:</strong> tus sesiones están gestionadas por Supabase.
+        </div>
+      </div>
+    </div>
+
+    <!-- App content (when authenticated) -->
+    <div id="app-screen" class="hidden max-w-5xl mx-auto space-y-6">
+
+      <!-- Greeting / create quick post -->
+      <section class="bg-white p-6 rounded-2xl shadow flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 id="greeting" class="text-2xl font-bold">Hola, ¿cómo estás?</h2>
+          <p id="greeting-sub" class="text-slate-600">Publica algo rápido o explora posts.</p>
+        </div>
+
+        <div class="w-full md:w-1/2">
+          <form id="quickForm" class="flex gap-2">
+            <input id="quickTitle" type="text" placeholder="Título" class="flex-1 px-4 py-2 border rounded-lg" required />
+            <input id="quickContent" type="text" placeholder="¿Qué quieres decir?" class="flex-2 px-4 py-2 border rounded-lg" required />
+            <button class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-lg">Publicar</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Main columns -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <!-- Left: posts list -->
+        <div class="md:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Últimos posts</h3>
+            <div class="text-sm text-slate-500">Actualizado en tiempo real</div>
+          </div>
+
+          <div id="posts" class="space-y-4">
+            <!-- posts se injectan aquí -->
+          </div>
+        </div>
+
+        <!-- Right: profile / actions -->
+        <aside class="space-y-4">
+          <div class="bg-white p-4 rounded-2xl shadow">
+            <div class="flex items-center gap-4">
+              <img id="profile-avatar" src="" class="w-16 h-16 rounded-full bg-slate-100" />
+              <div>
+                <div id="profile-name" class="font-bold text-lg">Usuario</div>
+                <div id="profile-email" class="text-slate-500 text-sm">email</div>
+              </div>
+            </div>
+            <div class="mt-4 space-y-2">
+              <button id="btn-edit-profile" class="w-full text-left px-4 py-2 rounded-lg border hover:bg-slate-50">Editar perfil</button>
+              <button id="logout" class="w-full bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg">Cerrar sesión</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl shadow">
+            <h4 class="font-semibold mb-2">Acciones</h4>
+            <button id="btn-new-post" class="w-full text-left px-4 py-2 rounded-lg border hover:bg-slate-50">Crear post</button>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: crear/editar post -->
+<div id="modal" class="fixed inset-0 hidden items-center justify-center z-50 bg-black/40">
+  <div class="bg-white rounded-2xl p-6 w-full max-w-lg shadow-lg">
+    <h3 id="modal-title" class="text-lg font-semibold mb-2">Crear post</h3>
+    <form id="modalForm" class="space-y-3">
+      <input id="modalTitle" type="text" placeholder="Título" class="w-full px-4 py-2 border rounded-lg" required />
+      <textarea id="modalContent" rows="5" placeholder="Contenido..." class="w-full px-4 py-2 border rounded-lg" required></textarea>
+      <div class="flex gap-2 justify-end">
+        <button type="button" id="modalCancel" class="px-4 py-2 rounded-lg border">Cancelar</button>
+        <button type="submit" id="modalSave" class="px-4 py-2 rounded-lg bg-sky-600 text-white">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* --------------------------
+   CONFIG (usa tus datos reales)
+   -------------------------- */
+const SUPABASE_URL = "https://saxpccnygqmicnleqpjk.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNheHBjY255Z3FtaWNxbGxl...CIzFpUfp0yn9osZfsAJiapmqeLnxi_BkdGPZwLVmZsY";
+
+/* Inicializar Supabase */
+const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* Elementos */
+const loginScreen = document.getElementById('login-screen');
+const appScreen = document.getElementById('app-screen');
+const googleLogin = document.getElementById('googleLogin');
+const logoutBtn = document.getElementById('logout');
+const profileName = document.getElementById('profile-name');
+const profileEmail = document.getElementById('profile-email');
+const profileAvatar = document.getElementById('profile-avatar');
+const sidebarName = document.getElementById('sidebar-name');
+const sidebarEmail = document.getElementById('sidebar-email');
+const sidebarAvatar = document.getElementById('sidebar-avatar');
+const mobileAvatar = document.getElementById('mobile-avatar');
+const greeting = document.getElementById('greeting');
+const postsDiv = document.getElementById('posts');
+const quickForm = document.getElementById('quickForm');
+const quickTitle = document.getElementById('quickTitle');
+const quickContent = document.getElementById('quickContent');
+
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modal-title');
+const modalForm = document.getElementById('modalForm');
+const modalTitleInput = document.getElementById('modalTitle');
+const modalContentInput = document.getElementById('modalContent');
+const modalCancel = document.getElementById('modalCancel');
+
+let editingPostId = null;
+
+/* ---------- AUTH ---------- */
+googleLogin.addEventListener('click', async () => {
+  await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.href }
+  });
+});
+
+logoutBtn.addEventListener('click', async () => {
+  await supabase.auth.signOut();
+  location.reload();
+});
+
+/* check session and set UI */
+async function checkSession() {
+  const { data } = await supabase.auth.getSession();
+  const session = data?.session;
+  if (!session) {
+    loginScreen.classList.remove('hidden');
+    appScreen.classList.add('hidden');
+    return;
+  }
+  // hay sesión
+  loginScreen.classList.add('hidden');
+  appScreen.classList.remove('hidden');
+
+  // cargar perfil
+  await loadProfile();
+  await loadPosts();
+  setupRealtime();
+}
+
+/* load profile info from profiles table (created by trigger) */
+async function loadProfile() {
+  const { data } = await supabase.auth.getSession();
+  const user = data.session.user;
+  const userId = user.id;
+
+  // try to read from profiles table
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+
+  const name = profile?.name ?? user.user_metadata?.full_name ?? user.email;
+  const email = profile?.email ?? user.email;
+  const avatar = profile?.avatar_url ?? user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? '';
+
+  profileName.textContent = name;
+  profileEmail.textContent = email;
+  profileAvatar.src = avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(name);
+
+  sidebarName.textContent = name;
+  sidebarEmail.textContent = email;
+  sidebarAvatar.src = profileAvatar.src;
+  mobileAvatar.src = profileAvatar.src;
+
+  // personalizar greeting
+  greeting.textContent = `Hola, ${name.split(' ')[0]} 👋`;
+}
+
+/* ---------- POSTS CRUD ---------- */
+async function loadPosts() {
+  postsDiv.innerHTML = '<div class="text-sm text-slate-500">Cargando posts...</div>';
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id, title, content, user_id, created_at, profiles(name, avatar_url)')
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) {
+    postsDiv.innerHTML = `<div class="text-red-500">Error al cargar posts</div>`;
+    console.error(error);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    postsDiv.innerHTML = `<div class="bg-white p-6 rounded-lg shadow text-slate-600">No hay posts. ¡Sé el primero!</div>`;
+    return;
+  }
+
+  // render posts
+  postsDiv.innerHTML = '';
+  for (const row of data) {
+    renderPost(row);
+  }
+}
+
+function renderPost(row) {
+  const isOwner = (async () => {
+    const s = await supabase.auth.getSession();
+    return s?.data?.session?.user?.id === row.user_id;
+  })();
+
+  const container = document.createElement('div');
+  container.className = 'bg-white p-4 rounded-lg shadow';
+
+  const authorName = (row.profiles && row.profiles.name) ? row.profiles.name : 'Anon';
+  const avatar = (row.profiles && row.profiles.avatar_url) ? row.profiles.avatar_url : `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}`;
+
+  container.innerHTML = `
+    <div class="flex items-start gap-4">
+      <img src="${avatar}" class="w-12 h-12 rounded-full object-cover" />
+      <div class="flex-1">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="font-semibold text-slate-800">${escapeHtml(row.title || 'Sin título')}</div>
+            <div class="text-xs text-slate-500">${authorName} • ${new Date(row.created_at).toLocaleString()}</div>
+          </div>
+          <div class="flex items-center gap-2" id="actions-${row.id}">
+          </div>
+        </div>
+        <div class="mt-3 text-slate-700">${escapeHtml(row.content)}</div>
+      </div>
+    </div>
+  `;
+
+  postsDiv.appendChild(container);
+
+  // add action buttons if owner
+  (async () => {
+    const s = await supabase.auth.getSession();
+    const me = s?.data?.session?.user?.id;
+    const actionsDiv = container.querySelector(`#actions-${row.id}`);
+    if (me === row.user_id) {
+      const editBtn = document.createElement('button');
+      editBtn.className = 'px-3 py-1 text-sm border rounded-md text-slate-600 hover:bg-slate-50';
+      editBtn.textContent = 'Editar';
+      editBtn.onclick = () => openEditModal(row);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'px-3 py-1 text-sm bg-rose-500 text-white rounded-md hover:bg-rose-600';
+      delBtn.textContent = 'Borrar';
+      delBtn.onclick = () => deletePost(row.id);
+
+      actionsDiv.appendChild(editBtn);
+      actionsDiv.appendChild(delBtn);
+    } else {
+      // optionally add like/share later
+    }
+  })();
+}
+
+/* create post (quick form) */
+quickForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = quickTitle.value.trim();
+  const content = quickContent.value.trim();
+  if (!title && !content) return;
+
+  const s = await supabase.auth.getSession();
+  const userId = s?.data?.session?.user?.id;
+
+  const { data, error } = await supabase.from('posts').insert([
+    { user_id: userId, title, content }
+  ]);
+
+  if (error) {
+    alert('Error al publicar: ' + error.message);
+    return;
+  }
+
+  quickTitle.value = '';
+  quickContent.value = '';
+  // loadPosts(); // realtime will handle
+});
+
+/* open create modal */
+document.getElementById('btn-new-post').addEventListener('click', () => openCreateModal());
+
+function openCreateModal() {
+  editingPostId = null;
+  modalTitle.textContent = 'Crear post';
+  modalTitleInput.value = '';
+  modalContentInput.value = '';
+  modal.classList.remove('hidden');
+}
+
+function openEditModal(row) {
+  editingPostId = row.id;
+  modalTitle.textContent = 'Editar post';
+  modalTitleInput.value = row.title ?? '';
+  modalContentInput.value = row.content ?? '';
+  modal.classList.remove('hidden');
+}
+
+/* modal cancel */
+modalCancel.addEventListener('click', () => {
+  modal.classList.add('hidden');
+});
+
+/* modal save */
+modalForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = modalTitleInput.value.trim();
+  const content = modalContentInput.value.trim();
+  const s = await supabase.auth.getSession();
+  const userId = s?.data?.session?.user?.id;
+
+  if (!editingPostId) {
+    // create
+    const { data, error } = await supabase.from('posts').insert([{ user_id: userId, title, content }]);
+    if (error) return alert('Error creando: ' + error.message);
+    modal.classList.add('hidden');
+  } else {
+    // update
+    const { data, error } = await supabase.from('posts').update({ title, content }).eq('id', editingPostId);
+    if (error) return alert('Error actualizando: ' + error.message);
+    modal.classList.add('hidden');
+  }
+});
+
+/* delete post */
+async function deletePost(id) {
+  if (!confirm('¿Seguro que quieres borrar este post?')) return;
+  const { error } = await supabase.from('posts').delete().eq('id', id);
+  if (error) return alert('Error borrando: ' + error.message);
+}
+
+/* ---------- REALTIME ---------- */
+let realtimeSub = null;
+function setupRealtime() {
+  if (realtimeSub) return; // solo 1 subscripción
+
+  // Suscribirse a cambios en la tabla posts
+  realtimeSub = supabase
+    .channel('public:posts')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, payload => {
+      // payload tiene eventType: INSERT/UPDATE/DELETE y new/old
+      // recargar la lista (simple)
+      loadPosts();
+    })
+    .subscribe(status => {
+      // status puede usarse para depuración
+      // console.log('realtime status', status);
+    });
+}
+
+/* ---------- UTIL ---------- */
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;')
+    .replaceAll('\n', '<br/>');
+}
+
+/* ---------- START ---------- */
+checkSession();
+
+/* Optional: navigation buttons */
+document.getElementById('nav-home').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+document.getElementById('nav-new').addEventListener('click', openCreateModal);
+document.getElementById('nav-profile').addEventListener('click', () => {
+  document.querySelector('main').scrollTo({ top: 500, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
